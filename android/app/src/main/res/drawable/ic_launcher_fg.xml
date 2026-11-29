@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Factory HUD icon: the route ribbon over the road skeleton. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M46,90 L46,22 M24,36 L88,36" android:strokeColor="#61EDEDED" android:strokeWidth="0.8" android:fillColor="#00000000"/>
+    <path android:pathData="M40,84 L40,52 A22,22 0 0,1 62,30 L84,30" android:strokeColor="#EDEDED" android:strokeWidth="1.1" android:fillColor="#00000000"/>
+    <path android:pathData="M43,84 L43,52 A19,19 0 0,1 62,33 L84,33" android:strokeColor="#EDEDED" android:strokeWidth="1.1" android:fillColor="#00000000"/>
+    <path android:pathData="M46,84 L46,52 A16,16 0 0,1 62,36 L84,36" android:strokeColor="#EDEDED" android:strokeWidth="2.2" android:fillColor="#00000000"/>
+    <path android:pathData="M49,84 L49,52 A13,13 0 0,1 62,39 L84,39" android:strokeColor="#EDEDED" android:strokeWidth="1.1" android:fillColor="#00000000"/>
+    <path android:pathData="M52,84 L52,52 A10,10 0 0,1 62,42 L84,42" android:strokeColor="#EDEDED" android:strokeWidth="1.1" android:fillColor="#00000000"/>
+</vector>

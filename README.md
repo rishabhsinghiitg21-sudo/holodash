@@ -4,6 +4,15 @@
 
 A heads-up display for my car, made from an iPhone and a sheet of acrylic.
 
+There are two versions:
+
+- **iOS** (this folder): the original SwiftUI app, described below.
+- **Android** ([`android/`](android/README.md)): Kotlin + Jetpack Compose, redesigned for night drives, with directions from Google Maps. See [the Android README](android/README.md).
+
+<a href="android/README.md"><img src="android/docs/images/hud-night-turn.png" width="480" alt="The Android HUD at night: a right turn onto 100 Feet Rd in 260 metres, drawn in fine white lines on black"></a>
+
+The rest of this page is about the iOS app.
+
 ![The HUD in demo mode: speed 55 km/h in red, over the 50 zone limit, with a right turn in 70 metres drawn as a road diagram](docs/images/hud-over-limit.png)
 
 | Keeping right on a highway | The setup screen |
@@ -41,6 +50,7 @@ Bare acrylic reflects only 5 to 10 percent of a screen's light. So the design ha
 - `project.yml` — the [XcodeGen](https://github.com/yonaskolb/XcodeGen) spec. The Xcode project is generated from it and is not committed.
 - `design/` — the optics test page (`holodash-optics-test.html`) and the refined HUD mockup (`holodash-hud-refined.html`). Open them in a browser.
 - `docs/images/` — images for this README.
+- `android/` is the Android version, with its own README.
 
 ## How to try it
 
