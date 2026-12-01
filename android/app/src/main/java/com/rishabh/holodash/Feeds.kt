@@ -186,3 +186,37 @@ object SpeedLimitService {
         return if (lower.contains("mph")) Math.round(n * 1.60934).toInt() else n
     }
 }
+
+// MARK: Compass (heading while parked)
+
+/**
+ * The direction the top of the screen faces, in degrees from north. In the rig the phone lies flat with the screen's
+ * top towards the windscreen, so this is the car's heading. Used only when GPS gives no bearing (standing still):
+ * a compass in a car is rough, GPS bearing wins whenever you're moving.
+ */
+class CompassFeed(private val context: Context) : android.hardware.SensorEventListener {
+    private val sm = context.getSystemService(android.hardware.SensorManager::class.java)
+    @Volatile var azimuth: Double? = null; private set
+    private val r = FloatArray(9); private val out = FloatArray(9); private val o = FloatArray(3)
+
+    fun start() {
+        val s = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR) ?: return
+        sm.registerListener(this, s, android.hardware.SensorManager.SENSOR_DELAY_UI)
+    }
+    fun stop() { sm?.unregisterListener(this); azimuth = null }
+
+    override fun onSensorChanged(e: android.hardware.SensorEvent) {
+        android.hardware.SensorManager.getRotationMatrixFromVector(r, e.values)
+        val rot = context.getSystemService(android.hardware.display.DisplayManager::class.java)?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.rotation ?: 0
+        val (ax, ay) = when (rot) {
+            android.view.Surface.ROTATION_90 -> android.hardware.SensorManager.AXIS_Y to android.hardware.SensorManager.AXIS_MINUS_X
+            android.view.Surface.ROTATION_180 -> android.hardware.SensorManager.AXIS_MINUS_X to android.hardware.SensorManager.AXIS_MINUS_Y
+            android.view.Surface.ROTATION_270 -> android.hardware.SensorManager.AXIS_MINUS_Y to android.hardware.SensorManager.AXIS_X
+            else -> android.hardware.SensorManager.AXIS_X to android.hardware.SensorManager.AXIS_Y
+        }
+        android.hardware.SensorManager.remapCoordinateSystem(r, ax, ay, out)
+        android.hardware.SensorManager.getOrientation(out, o)
+        azimuth = (Math.toDegrees(o[0].toDouble()) + 360) % 360
+    }
+    override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+}

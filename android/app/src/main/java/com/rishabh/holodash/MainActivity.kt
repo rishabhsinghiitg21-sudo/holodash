@@ -37,12 +37,14 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
 
         // Launch extras for testing, like the iOS launch arguments: --ez demo true, --ez noMirror true.
+        // Debug only: the light palette for portfolio screenshots (never in a release build).
+        Factory.paper = BuildConfig.DEBUG && intent.getBooleanExtra("paper", false)
         if (savedInstanceState == null) handleExtras(intent)
 
         setContent {
             Crossfade(model.running, animationSpec = tween(300), label = "root") { running ->
                 if (running) {
-                    HudScreen(model)
+                    HudScreen(model, onSearch = ::navigateTo)
                 } else {
                     SetupScreen(
                         model,
@@ -75,6 +77,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handleExtras(i: Intent) {
         if (i.getBooleanExtra("noMirror", false)) model.disableMirrorForSession()
+        if (BuildConfig.DEBUG && i.getBooleanExtra("simGps", false)) model.bearingFromFixes = true
+        if (BuildConfig.DEBUG && i.hasExtra("limit")) model.pinLimitForScreenshots(i.getIntExtra("limit", 50))
         i.getStringExtra("look")?.let { v -> runCatching { AppModel.Look.valueOf(v) }.onSuccess { model.look = it } }
         if (i.getBooleanExtra("demo", false)) model.startDemo()
         if (i.getBooleanExtra("live", false)) withLocation { model.startLive() }

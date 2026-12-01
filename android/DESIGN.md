@@ -153,7 +153,7 @@ The category's neon cyan glow HUD and Android Auto's filled turn banner are the 
 
 **Key Characteristics:**
 - Near-black ground (#0A0A0A), never pure black, and a soft white ink (#EDEDED), never pure white.
-- One drawing, one big number: the junction ribbon and the distance.
+- One drawing, one big number: the next turn and the distance.
 - Intensity, not colour, makes hierarchy; colour appears only as the limit-state block.
 - Archivo at width 125, weights 200 to 600, tabular figures, letterspaced caps for every label.
 - Square corners everywhere, hairlines instead of surfaces.
@@ -164,7 +164,7 @@ The category's neon cyan glow HUD and Android Auto's filled turn banner are the 
 A monochrome sleeve with exactly two coded colours, both reserved for the speed-limit state.
 
 ### Primary
-- **Sleeve White** (ink): every hairline, the route ribbon, all readouts at full intensity. Lower intensities are the same ink at reduced alpha on the HUD canvas, or flattened onto the ground (`ink(intensity)`) in Material screens so strokes stay opaque.
+- **Sleeve White** (ink): every hairline, the route line, all readouts at full intensity. Lower intensities are the same ink at reduced alpha on the HUD canvas, or flattened onto the ground (`ink(intensity)`) in Material screens so strokes stay opaque.
 
 ### Secondary
 - **Steel Blue** (within): the state block when speed is within the limit; the "on" state tag in setup and settings. Material `tertiary`.
@@ -184,7 +184,7 @@ A monochrome sleeve with exactly two coded colours, both reserved for the speed-
 
 **The Word Beside the Block Rule.** Every state block is paired with its word: WITHIN in steel blue, OVER in signal red, NO LIMIT beside the empty outline when the map has no limit (and Off or Maps access off on the setup and settings screens). The limit state never rests on colour alone.
 
-**The Intensity Ladder Rule.** Hierarchy is set by alpha steps of one ink: 1.0 route and readouts, 0.6 labels, 0.5 the limit, 0.38 context, 0.35 quiet, 0.18 the HUD controls. Don't add a new grey; pick a step.
+**The Intensity Ladder Rule.** Hierarchy is set by alpha steps of one ink: 1.0 route and readouts, 0.8 HUD move and road labels (raised 1 Dec 2026 so they read clearly through the acrylic), 0.6 other labels, 0.5 to 0.55 the limit and unit, 0.5 context roads at night, 0.35 quiet, 0.16 the HUD rule. Don't add a new grey; pick a step.
 
 ## Typography
 
@@ -195,12 +195,12 @@ A monochrome sleeve with exactly two coded colours, both reserved for the speed-
 **Character:** One wide grotesque at light weights. Big numbers go lighter as they grow (distance at 200), so size never turns into glare; small caps go heavier (500) and open up with tracking so they survive the reflection.
 
 ### Hierarchy
-On the HUD, sizes are in artboard units (dp of the 751 × 475 artboard) and scale with it; every HUD figure uses tabular figures.
-- **Distance** (200, 100): the hero number, bottom right, right-aligned at x 709, baseline 420. Unit beside it at 16 / 300, label grey, 6 apart.
-- **Speed** (300, 50): top left at x 44, baseline 96. In speed-only mode it grows to 150 at x 120, baseline 290, and every part of the speed block scales with it (k = size / 50).
-- **Limit** (300, 20): "/ 80" or "/ --" beside the speed, 10 × k after it, limit grey.
-- **Instruction and road** (500, 11, tracking 3): caps, label grey, right-aligned at x 709, baselines 312 and 330.
-- **Small caps** (500, 9.5, tracking 3): speed unit (KM/H, 22 × k under the speed baseline), the word OVER, GPS.
+On the HUD, sizes are in artboard units (dp of the artboard, see Layout) and scale with it; every HUD figure uses tabular figures. Portrait values first, landscape in brackets.
+- **Distance** (200, 150 [128]): the hero number under the symbol (portrait, x 56, baseline 820) or beside it (landscape, x 534, baseline 372). Unit right after it in small caps (500, 20 [18]), label alpha, 10 apart.
+- **Move and road** (500, 17 [16], tracking 3.4 [3.2]): caps at label alpha 0.8, whole words up to 26 characters a line, the road on at most two lines, above the distance (last baseline 676 [250], lines 28 [24] apart). Far from the turn the move reads THEN RIGHT.
+- **Limit column** (portrait, his ask 1 Dec 2026: to the right of the distance, colour readable from afar): right-aligned to x 640. The unit in small caps (500, 11, 0.55) at baseline 712; the speed (300, 64) with "/ limit" (300, 26, 0.55) beside it at baseline 768; the state block 132 × 20 at y 784 (steel blue within, signal red over, a 2-unit outline at 0.7 with no limit data); its word (500, 14, tracking 3.2) under it at baseline 830. No hairline, no separate speed row.
+- **Speed block** (landscape and speed-only): speed (300, 40 in landscape at x 540, baseline 474; 150 in speed-only, centred as a group), limit beside it, unit and state block under it; every part scales with k = size / 50.
+- **Small caps** (500, 9.5, tracking 3): GPS, 56 in from the right edge, baseline 78.
 - **Larger HUD text** multiplies every HUD size by 1.18.
 
 In Material screens sizes are fixed (system font scale is divided out):
@@ -212,7 +212,7 @@ In Material screens sizes are fixed (system font scale is divided out):
 - **Large value** (200, 28): the over-limit margin figure.
 
 ### Named Rules
-**The Lighter As It Grows Rule.** The bigger the figure, the lighter the weight: 100 at 200, 50 at 300, 11 and below at 500.
+**The Lighter As It Grows Rule.** The bigger the figure, the lighter the weight: the distance at 200, the speed at 300, labels at 500.
 
 **The One Step Heavier By Day Rule.** The day variant adds 200 to every HUD weight, capped at 600 (200 becomes 400, 300 becomes 500, 500 becomes 600). Night never goes above 500.
 
@@ -220,14 +220,12 @@ In Material screens sizes are fixed (system font scale is divided out):
 
 ## Layout
 
-**The HUD artboard.** Everything on the HUD is laid out on a fixed 751 × 475 artboard (the cover screen in landscape, in dp), scaled uniformly by min(width / 751, height / 475) and centred, so the inner screen (about 932 × 704) shows the same composition letterboxed in black. Positions are absolute artboard coordinates, not responsive rules. The display cutout is inset before scaling.
+**The HUD artboard.** Since 1 Dec 2026 (his pick, the Cluster, and his follow-up: portrait first on the Fold) the HUD has two fixed artboards in dp, picked by the screen's shape and scaled uniformly by min(width / W, height / H), centred; the display cutout is inset before scaling. Positions are absolute artboard coordinates.
 
-Regions on the artboard:
-- Junction: centred on the approach line x 360, spanning about x 100 to 620 and y 40 to 480 (bleeding off the bottom).
-- Speed block: top left, x 44.
-- GPS: top right, right edge x 709, baseline 70.
-- Instruction, road, distance: bottom right, right edge x 709.
-- Controls: settings and mirror glyphs in the top corners, outside the artboard and never mirrored.
+- **Portrait, 704 × 932** (the inner screen held upright, his preference): the junction symbol on top (centre 352, 330, radius 250); below it the move and road at x 64, then one row: the distance on the left, the limit column right-aligned to x 640.
+- **Landscape, 932 × 704** (the inner screen on its side, and the cover screen): the symbol (centre 330, 300, radius 170) and a text column at x 540 side by side at eye height: move and road, distance, hairline at y 412, speed block.
+- GPS top right in both; the settings, search and mirror glyphs sit in the top corners outside the artboard and are never mirrored.
+- The app allows every orientation (`fullUser`); the layout follows the screen.
 
 **The Mirror Rule.** When mirroring is on (the default), the whole artboard layer is flipped horizontally (`scaleX = -1`), drawing and text together, so the reflection in the acrylic reads the right way round. The two corner controls sit outside that layer and are never mirrored. The switch lives in settings and on the top right glyph; a launch extra can turn it off for one run without changing the saved setting.
 
@@ -244,23 +242,27 @@ None. The system is flat black with no shadows, no tonal surfaces and no glow; a
 Square corners throughout (0dp): Material shape scale, buttons, text fields, segmented controls, the slider track's inner corners, the state block. Form is made of hairlines: 1dp rules and outlines in Material screens; artboard-unit strokes on the HUD. The slider is a hairline-weight track (4dp) with a 3 × 32dp bar thumb, not Material's thick round thumb.
 
 ### The junction drawing
-A schematic built from the turn type Google Maps reports, not the real street layout. All 13 junctions share one registration: the approach always comes up from the bottom on x 360, so a new turn reads as the shape changing.
+The next turn only (his words, 1 Dec 2026: not a map). Drawn inside a circle that fades out from 60% of its radius, so it has no edge.
 
-1. **Skeleton.** Every road at the junction as a single line at hairline width, ink at 0.38 by night and 0.6 by day. Roundabouts add the ring (radius 58, centre y 215) in the same stroke.
-2. **Ribbon.** The route, drawn over the skeleton as a stack of parallel hairlines: three pairs at ±1, ±2, ±3 × spacing either side of the path, made by stroking an ink band then a slightly narrower ground band for each pair (outermost first), butt caps, round joins. Then the centre line at double weight. Night: 7 lines. The route starts at y 446 and ends short of the skeleton's end (about y 74 or x 590), so the road continues past it.
-3. **Destination** (arrive): a 12-radius ring in the centre-line stroke at the route's end.
-4. **Left and right.** Left-hand junctions are the right-hand ones mirrored about x 360. Paths are rounded at the turn (quad and cubic curves), never sharp corners.
+1. **Far** (over 250 m, or no distance): the road ahead as one straight heavy line with its arrowhead, nothing else.
+2. **Near, real streets** (OpenStreetMap, RoadNetwork.kt): real topology and true angles, clean geometry. Every road at the junction is a thin straight stub at the angle it leaves (judged 25 m out), the two carriageways of a divided road merged into one. The route comes straight up, turns on one rounded corner and leaves along its exit's true angle.
+3. **Roundabout:** a true circle (radius 0.3 of the symbol), each road off it a thin stub where it really leaves. The route comes straight up into the ring where you really join it, goes round clockwise (left-hand traffic) and leaves at your exit.
+4. **Schematic fallback** (no streets loaded, or a U-turn): the 13 type drawings (RoadShapes.kt) scaled into the same circle, drawn the same way.
+5. **The route** is one heavy stroke (9 by night, 11 by day; butt cap, round joins) ending in a filled arrowhead (2.8 × the stroke long, 3.7 × wide), always inside the fully bright part (62% of the radius). Every direction has its arrowhead, the far line too; arriving ends in a destination ring instead.
+6. **The countdown:** the approach line runs from a quarter of the radius at the turn to nine tenths of it 250 m out, so the drawing shortens as you close in.
+7. **Context roads:** thin strokes (2.6 by night at 0.5, 3.2 by day at 0.7).
+8. A new turn lays the route down along its path in 400 ms, the arrowhead riding the tip (cut straight to the end under Remove animations).
+
+The 7-line ribbon (until 1 Dec 2026) is retired: it was busy and hard to read at a glance.
 
 | | Night | Day |
 |---|---|---|
-| Hairline | 1.1 | 2.0 |
-| Centre line | 2.4 | 4.0 |
-| Ribbon spacing | 6 | 7 |
-| Skeleton intensity | 0.38 | 0.6 |
+| Route stroke | 9 | 11 |
+| Context stroke | 2.6 at 0.5 | 3.2 at 0.7 |
 | Type weights | as set | +200, cap 600 |
-| Screen brightness | 0.35 | 1.0 |
+| Screen brightness | full (Full brightness setting, on by default) | full |
 
-**The Left-Hand Traffic Rule.** India drives on the left. Roundabouts run clockwise from the south entry: 1st exit west, 2nd north, 3rd east, 4th all the way round. The U-turn goes up the left half (x 335) and comes back down the right half (x 395).
+**The Left-Hand Traffic Rule.** India drives on the left. Roundabouts run clockwise; in the schematic, from the south entry: 1st exit west, 2nd north, 3rd east, 4th all the way round. The U-turn goes up the left half (x 335) and comes back down the right half (x 395).
 
 ## Components
 
@@ -301,22 +303,22 @@ Outlined text field, square, ground fill; outline at context intensity at rest, 
 A full-screen dialog with system bars hidden, a ground top bar with a close glyph and the title at 22 / 300, ink. Rows lead to actions with a label-grey chevron. System Back closes it.
 
 ### App icon
-The route ribbon over the road skeleton, a right turn: skeleton lines at 0.38, four 1.1 ribbon lines and a 2.2 centre line in ink.
+The route ribbon over the road skeleton, a right turn: skeleton lines at 0.38, four 1.1 ribbon lines and a 2.2 centre line in ink. (Still the 29 Nov look; the HUD itself has moved on to one route line.)
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** draw every new HUD element on the 751 × 475 artboard in artboard units and let the scale fit it.
-- **Do** keep the approach on x 360 from the bottom for any new junction, and build left-hand variants by mirroring the right-hand one.
-- **Do** draw the route as the ribbon (three hairline pairs plus a double-weight centre line) over a single-line skeleton.
-- **Do** use the day table as a set: 2.0 / 4.0 / 7 strokes, skeleton at 0.6, weights +200 capped at 600, full brightness; night is 1.1 / 2.4 / 6, 0.38, 0.35 brightness.
+- **Do** draw every new HUD element on both artboards (704 × 932 portrait, 932 × 704 landscape) in artboard units and let the scale fit it.
+- **Do** keep the approach coming straight up into the junction, and build left-hand schematic variants by mirroring the right-hand one.
+- **Do** draw the route as one heavy stroke with its arrowhead over thin straight stubs; never a ribbon.
+- **Do** use the day table as a set.
 - **Do** pair every signal red block with its word (OVER, Off).
 - **Do** use the catalogue entry (148dp caps label, hairline, content) for any new setup or settings section.
 - **Do** keep figures tabular and labels in tracked caps.
 
 ### Don't:
-- **Don't** add glows, shadows, fills or panels; the only filled shapes are the state block and the selected segment tint.
-- **Don't** colour the route, the roads or any number; steel blue and signal red are for the limit state only.
+- **Don't** add glows, shadows, fills or panels; the only filled shapes are the state block, the route's arrowhead and the selected segment tint.
+- **Don't** colour the route, the roads or any number; steel blue and signal red are for the limit state only. (1 Dec 2026: a red route when over the limit was mocked and he said no: the route always stays white.)
 - **Don't** round corners.
 - **Don't** set a large figure heavy; the distance stays at 200 by night.
 - **Don't** shrink or ellipsize a road name; shorten it by the rule and drop whole words.

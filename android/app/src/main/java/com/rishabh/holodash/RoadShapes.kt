@@ -1,16 +1,13 @@
 package com.rishabh.holodash
 
 import android.graphics.Matrix
-import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PathMeasure
 import android.graphics.RectF
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 
-// Junction schematics for the Factory HUD, in the 751 x 475 artboard (the cover screen in landscape).
-// The road network around the turn is drawn from the junction type Google Maps reports: a schematic,
-// not the real street layout. The approach always comes up from the bottom at x = 360.
+// Junction schematics, the fallback while real streets aren't loaded: drawn round (360, 250) and scaled into the
+// Cluster symbol by JunctionSymbol.kt. Built from the junction type Google Maps reports, not the real street layout.
+// The approach always comes up from the bottom at x = 360.
 
 class Junction(
     /** Every road at the junction, drawn as single faint lines. */
@@ -30,6 +27,9 @@ private fun Path.mirrored() = Path(this).apply { transform(MIRROR) }
 private fun Junction.mirrored() = Junction(roads.map { it.mirrored() }, route.mirrored(), ring, destination?.let { floatArrayOf(2 * CX - it[0], it[1]) })
 
 private val crossroads = listOf(line(CX, 480f, CX, 250f), line(CX, 250f, CX, 40f), line(CX, 250f, 100f, 250f), line(CX, 250f, 620f, 250f))
+
+/** Far from the turn: the road ahead and nothing else. */
+fun roadAhead(): Junction = Junction(emptyList(), line(CX, 446f, CX, 74f))
 
 fun junction(dir: Dir, exit: Int? = null): Junction = when (dir) {
     Dir.RIGHT -> Junction(crossroads, Path().apply { moveTo(CX, 446f); lineTo(CX, 302f); quadTo(CX, 250f, 412f, 250f); lineTo(590f, 250f) })
@@ -105,38 +105,6 @@ fun junction(dir: Dir, exit: Int? = null): Junction = when (dir) {
     Dir.ARRIVE -> Junction(listOf(line(CX, 480f, CX, 40f)), line(CX, 446f, CX, 152f), destination = floatArrayOf(CX, 136f))
 }
 
-/**
- * Draws a junction on an Android canvas in artboard units: the road skeleton at context intensity,
- * then the route as parallel hairlines (wide ink, slightly narrower ground, inward), centre line at double weight.
- */
-fun drawJunction(canvas: android.graphics.Canvas, j: Junction, day: Boolean, progress: Float = 1f) {
-    val ink = Factory.ink.toArgb()
-    val ground = Factory.ground.toArgb()
-    val hair = if (day) 2.0f else 1.1f
-    val centre = if (day) 4.0f else 2.4f
-    val spacing = if (day) 7f else 6f
-    val skeleton = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = hair; color = Factory.ink.copy(alpha = if (day) 0.6f else Factory.contextAlpha).toArgb()
-    }
-    j.roads.forEach { canvas.drawPath(it, skeleton) }
-    j.ring?.let { canvas.drawCircle(it[0], it[1], it[2], skeleton) }
-
-    // The route is laid down along its path when a new turn arrives (progress 0 to 1).
-    val route = if (progress >= 1f) j.route else Path().also { dst ->
-        val pm = PathMeasure(j.route, false)
-        pm.getSegment(0f, pm.length * progress.coerceIn(0f, 1f), dst, true)
-    }
-    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT; strokeJoin = Paint.Join.ROUND }
-    for (k in 3 downTo 1) {
-        val o = k * spacing
-        p.color = ink; p.strokeWidth = 2 * o + hair; canvas.drawPath(route, p)
-        p.color = ground; p.strokeWidth = 2 * o - hair; canvas.drawPath(route, p)
-    }
-    p.color = ink; p.strokeWidth = centre; canvas.drawPath(route, p)
-    if (progress >= 1f) j.destination?.let {
-        p.strokeWidth = centre; canvas.drawCircle(it[0], it[1], 12f, p)
-    }
-}
-
 /** Colour helper for the state block outline when there's no limit data. */
-val noLimitOutline = Color(0x99EDEDED)
+val noLimitOutline: Color get() = Factory.ink.copy(alpha = 0.6f)
+

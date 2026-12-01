@@ -16,12 +16,18 @@ import androidx.compose.ui.unit.sp
  * light and exact, one coded colour block for the limit state, always paired with a word. See DESIGN.md.
  */
 object Factory {
-    val ground = Color(0xFF0A0A0A)
-    val ink = Color(0xFFEDEDED)
+    /**
+     * Debug builds only: a light "paper" palette, used solely to take light screenshots for the portfolio's light theme
+     * (launch extra --ez paper true). The app itself is always black: on the acrylic, black shows nothing.
+     */
+    var paper = false
+
+    val ground: Color get() = if (paper) Color(0xFFFBF9F8) else Color(0xFF0A0A0A)
+    val ink: Color get() = if (paper) Color(0xFF16141F) else Color(0xFFEDEDED)
     /** Limit state block: within the limit. */
-    val within = Color(0xFF4A90A4)
+    val within: Color get() = if (paper) Color(0xFF2E7287) else Color(0xFF4A90A4)
     /** Limit state block: over the limit. */
-    val over = Color(0xFFE04A2F)
+    val over: Color get() = if (paper) Color(0xFFC9381C) else Color(0xFFE04A2F)
     /** Context (other roads) sits at about 40% so the route alone reads at full intensity. */
     const val contextAlpha = 0.38f
     const val labelAlpha = 0.6f

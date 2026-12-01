@@ -2,17 +2,15 @@
 
 The Android version of HoloDash, my car heads-up display made from a phone and a sheet of acrylic. It does what the iOS app does, redesigned for night drives: vast black, white hairlines and light numbers, so it adds as little light as possible to a dark road. Directions come from Google Maps.
 
-![The HUD at night: 30 km/h with no limit data, a right turn onto 100 Feet Rd in 260 metres, drawn as a ribbon of fine white lines over the junction's other roads](docs/images/hud-night-turn.png)
+<img src="docs/images/hud-night-turn.png" width="352" alt="The HUD at night, portrait: a right turn onto New Thippasandra Main Rd in 60 metres, the route one white line with an arrowhead over thin lines for the junction's other roads; 28 km/h in a 40 zone with a blue WITHIN block">
 
-| Over the limit | A roundabout |
-|---|---|
-| ![The HUD at 54 km/h in a 50 zone, with a red OVER block, turning right onto MG Rd in 360 metres](docs/images/hud-night-over-limit.png) | ![The HUD at a roundabout, 2nd exit onto MG Rd in 120 metres, the route going clockwise round the left](docs/images/hud-night-roundabout.png) |
+It shows the next turn only. Far from it, the road ahead is one straight line with its arrowhead; within 250 metres, the junction itself: the roads that meet there as thin lines at their real angles (from OpenStreetMap), and your route as one white line with an arrowhead. The line you're on gets shorter as the turn comes closer.
 
-| Day look, keeping left | The setup screen |
-|---|---|
-| ![The day look with heavier lines: keep left onto Outer Ring Rd in 450 metres](docs/images/hud-day-keep-left.png) | ![The setup screen: destination search, a line saying directions come from Google Maps, and Start and Demo mode buttons](docs/images/setup.png) |
+| A roundabout | Over the limit | Far from the turn | By day |
+|---|---|---|---|
+| ![Neelakantan Circle, Bengaluru: round the ring clockwise to the 2nd exit onto Annaswamy Mudaliar Rd in 60 metres; 22 km/h in a 30 zone](docs/images/hud-night-roundabout.png) | ![A left turn onto 80 Feet Rd in 140 metres; 56 km/h in a 50 zone with a red OVER block](docs/images/hud-night-over-limit.png) | ![600 metres before a roundabout: one straight line with an arrowhead; 46 km/h and NO LIMIT where the map has no data](docs/images/hud-night-far.png) | ![The day look, heavier lines and type: keep right at a fork in 50 metres; 41 km/h in a 50 zone](docs/images/hud-day-keep-right.png) |
 
-<sub>Emulator screenshots of the Galaxy Z Fold cover screen (751 x 475 dp), in demo mode with fake Maps notifications, not mirrored. All 13 junction types are in [docs/images/all-junctions.png](docs/images/all-junctions.png).</sub>
+<sub>Emulator screenshots of the Galaxy Z Fold's inner screen held upright (704 x 932 dp), real Bengaluru streets with test turns posted the way Google Maps posts them, not mirrored. Held sideways, the drawing and the numbers sit side by side.</sub>
 
 ## How it works
 
@@ -22,11 +20,12 @@ There is a drawing of the rig in `docs/optics.html`. Download it and open it in 
 
 ## What it does
 
-- **Next turn:** your route drawn as a ribbon of fine lines over the junction's other roads, with the distance to it. 13 junction types, including roundabouts (with the right exit), forks and exits.
-- **Day and night:** switches at sunset and sunrise where you are. Night is dimmed with the finest lines; day is full brightness with heavier lines. Auto, Day or Night in Settings.
+- **Next turn:** far off, the road ahead as one line with its arrowhead. Within 250 metres, the junction from OpenStreetMap: the roads that meet there at their real angles, and your route as one white line with an arrowhead, getting shorter as you close in. Roundabouts are drawn as a circle with each exit where it really is, and your route goes round to the right one. Where the streets aren't loaded yet, a drawing of the turn type stands in (13 types, including forks and exits).
+- **Portrait or landscape:** held upright, the drawing sits on top and the numbers below; held sideways, they sit side by side.
+- **Day and night:** switches at sunset and sunrise where you are. Day has heavier lines and type. Auto, Day or Night in Settings. Full brightness is on by default (the acrylic reflects only 5 to 10% of the light).
 - **Directions:** from Google Maps. Type a destination in HoloDash and Google Maps starts navigating, or start navigating in Maps yourself. HoloDash reads the next turn and its distance from Maps' navigation notification and draws them. Rerouting comes free, because Maps does it.
-- **Speed:** live from GPS. Past the limit, with a margin you set, a red OVER block shows under it.
-- **Speed limit:** from OpenStreetMap, shown after the speed ("54 / 50"). "--" and NO LIMIT where the map has no data.
+- **Speed:** live from GPS, right of the distance. Past the limit, with a margin you set, the large block under it turns red and says OVER.
+- **Speed limit:** from OpenStreetMap, shown after the speed ("56 / 50"), with a large block you can read from across the car: blue and WITHIN, red and OVER, or an outline and NO LIMIT where the map has no data.
 - **Speed-only mode:** when Maps isn't navigating, the HUD shows just speed and limit, large.
 - **Mirrored image**, with a switch on the HUD and in Settings.
 - **Settings:** km/h or mph (distances switch to feet and miles), over-limit margin, keep the screen awake, larger text. Reduce Motion follows Android's Remove animations setting.
@@ -39,13 +38,14 @@ There is a drawing of the rig in `docs/optics.html`. Download it and open it in 
 |---|---|---|
 | Directions | Apple Maps (MapKit), routed inside the app | Google Maps, read from its navigation notification |
 | Rerouting | No | Yes (Maps does it) |
-| Look | Teal and yellow with a glow | Black, white hairlines, light numbers; day and night variants |
+| Look | Teal and yellow with a glow | Black, one white route line over thin roads, light numbers; day and night variants |
+| Junction | A drawing of the turn type | The real junction from OpenStreetMap, next turn only |
 | Font | SF Pro Rounded, SF Mono | Archivo Expanded (OFL) |
 | Speed limit | One Overpass query every 12 s | Loads all limits within 1 km, matches on the phone, falls back to mirror servers |
 
 ## Why the directions work this way
 
-Android has no built-in turn-by-turn service like Apple's MapKit. The options were a free routing server (weaker routes in Bengaluru, no traffic), routing on the phone (big map download, much more work), or Google Maps. Google Maps gives the best routes and traffic and reroutes on its own. The cost: the turn type is read from Maps' English text (the iOS app does the same with Apple's text), and a Google update could change that text.
+Android has no built-in turn-by-turn service like Apple's MapKit. The options were a free routing server (weaker routes in Bengaluru, no traffic), routing on the phone (big map download, much more work), or Google Maps. Google Maps gives the best routes and traffic and reroutes on its own. The cost: Maps' notification only names the road, so HoloDash reads the kind of turn from its arrow picture. It draws Maps' own arrows (they ship inside the Maps app on your phone) and picks the closest match; nothing of Google's is copied into HoloDash. Distances and road names come from the text. A Google update could change either.
 
 HoloDash asks for notification access only to read that one notification. It ignores every other notification and stores nothing.
 
@@ -93,11 +93,11 @@ adb shell "cmd notification post -t '300 m' holonav 'At the roundabout, take the
 ./gradlew :app:testDebugUnitTest
 ```
 
-They cover reading Maps' text (distances, junction types, road names), the speed limit parser and road matching, roundabout exits, two-line labels, sunset times and distance formatting.
+They cover reading Maps' text and arrows (distances, junction types, road names), the speed limit parser and road matching, finding real junctions on saved Bengaluru streets (with Maps' distance off by up to 20% and GPS a few metres to the side), forks, roundabout exits, two-line labels, sunset times and distance formatting.
 
 ## What isn't done
 
-- Turn types are read from English text, so set Google Maps to English.
+- Distances are read from Maps' text in metres, kilometres, feet or miles; set Google Maps to English to be safe.
 - The road diagram shows the next turn only, not the one after it.
 
 ## A note on safety
@@ -106,4 +106,4 @@ Set it up before you move and don't touch it while driving. Check the laws where
 
 ## Credits
 
-Speed limits come from OpenStreetMap data, queried through the Overpass API. © OpenStreetMap contributors, available under the [Open Database Licence](https://www.openstreetmap.org/copyright). Directions come from Google Maps on your phone. Font: Archivo, under the SIL Open Font Licence (copies in `fonts-licences/`).
+Speed limits and the street layout at each turn come from OpenStreetMap data, queried through the Overpass API; the test data in `app/src/test/resources/` is OpenStreetMap data too. © OpenStreetMap contributors, available under the [Open Database Licence](https://www.openstreetmap.org/copyright). Directions come from Google Maps on your phone. Font: Archivo, under the SIL Open Font Licence (copies in `fonts-licences/`).

@@ -32,6 +32,7 @@ class AppModel(context: Context) {
     private val prefs = app.getSharedPreferences("holodash", Context.MODE_PRIVATE)
     private val scope = MainScope()
     private val location = LocationFeed(app)
+    private val compass = CompassFeed(app)
 
     // Live HUD state
     var speedKmh by mutableStateOf(0.0); private set
@@ -41,6 +42,10 @@ class AppModel(context: Context) {
     var warning by mutableStateOf<String?>(null); private set
     /** GPS signal strength 0..4, from the fix's horizontal accuracy. */
     var gpsBars by mutableIntStateOf(0); private set
+    /** The next turn drawn from real streets (RoadNetwork.kt); null = use the schematic. */
+    var realJunction by mutableStateOf<RealJunction?>(null); private set
+    private var gpsBearing: Double? = null
+    private var gpsBearingAt = 0L
 
     // Flow
     var running by mutableStateOf(false); private set
@@ -70,6 +75,12 @@ class AppModel(context: Context) {
         get() = _overThreshold
         set(v) { _overThreshold = v.coerceIn(0, 10); prefs.edit { putInt("overThreshold", _overThreshold) } }
 
+    /** (1 Dec 2026, his ask) the screen at maximum brightness, day and night, so the reflection shows. Off: dims at night. */
+    private var _fullBrightness by mutableStateOf(prefs.getBoolean("fullBrightness", true))
+    var fullBrightness: Boolean
+        get() = _fullBrightness
+        set(v) { _fullBrightness = v; prefs.edit { putBoolean("fullBrightness", v) } }
+
     private var _largeText by mutableStateOf(prefs.getBoolean("largeText", false))
     var largeText: Boolean
         get() = _largeText
@@ -98,6 +109,10 @@ class AppModel(context: Context) {
     private var demoJob: Job? = null
     private var navJob: Job? = null
     private var lastLimitLookup = 0L
+    /** Debug builds only: a fixed limit for screenshots (launch extra --ei limit 50), so captures don't wait on Overpass. */
+    private var pinnedLimit: Int? = null
+    /** Debug only (launch extra `--ez simGps true`): heading from consecutive fixes, for emulator drives. */
+    var bearingFromFixes = false
     private var limitLookupInFlight = false
     private var lastLoc: Location? = null
 
@@ -140,9 +155,10 @@ class AppModel(context: Context) {
         demoJob?.cancel(); demoJob = null
         navJob?.cancel(); navJob = null
         location.stop()
-        speedKmh = 0.0; hasSpeed = false; limitKmh = null; maneuver = null
+        speedKmh = 0.0; hasSpeed = false; limitKmh = pinnedLimit; maneuver = null
         gpsBars = 0; lastLoc = null; lastLimitLookup = 0L
         mapsStep = null; travelledSinceStep = 0.0
+        realJunction = null; gpsBearing = null; compass.stop()
     }
 
     /** Speed + limit, and directions whenever Google Maps is navigating. */
@@ -152,6 +168,7 @@ class AppModel(context: Context) {
         refreshMapsAccess()
         if (fromDestinationSearch && !mapsAccess) warning = NO_MAPS_ACCESS
         authDenied = !location.start()
+        compass.start()
         followMaps()
     }
 
@@ -167,6 +184,10 @@ class AppModel(context: Context) {
         warning = null
     }
 
+    fun pinLimitForScreenshots(kmh: Int) {
+        pinnedLimit = kmh; limitKmh = kmh; updateWarning()
+    }
+
     /** Called after the location permission prompt, so a run started before the answer gets GPS. */
     fun locationPermissionChanged(granted: Boolean) {
         authDenied = !granted
@@ -180,10 +201,11 @@ class AppModel(context: Context) {
             NavBus.step.collect { posted ->
                 if (!running || demo) return@collect
                 if (posted == null) {
-                    mapsStep = null; maneuver = null
+                    mapsStep = null; maneuver = null; realJunction = null
                 } else {
                     if (posted != mapsStep) { mapsStep = posted; travelledSinceStep = 0.0 }
                     updateManeuverFromMaps()
+                    recomputeReal()
                 }
             }
         }
@@ -210,9 +232,14 @@ class AppModel(context: Context) {
             updateManeuverFromMaps()
         }
         if (prev == null) { sunLat = loc.latitude; sunLon = loc.longitude; refreshSun() }
+        if (bearingFromFixes) { // debug only: the emulator always reports bearing 0, so work it out from the last fix
+            if (prev != null && loc.distanceTo(prev) > 3f) { gpsBearing = ((prev.bearingTo(loc).toDouble() + 360) % 360); gpsBearingAt = System.currentTimeMillis() }
+        } else if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f) { gpsBearing = loc.bearing.toDouble(); gpsBearingAt = System.currentTimeMillis() }
+        if (RoadNetwork.needsFetch(loc.latitude, loc.longitude)) scope.launch { if (RoadNetwork.fetch(loc.latitude, loc.longitude)) recomputeReal() }
         lastLoc = loc
+        recomputeReal()
         val now = System.currentTimeMillis()
-        if (now - lastLimitLookup > 3_000 && !limitLookupInFlight) {
+        if (pinnedLimit == null && now - lastLimitLookup > 3_000 && !limitLookupInFlight) {
             lastLimitLookup = now
             limitLookupInFlight = true
             scope.launch {
@@ -224,6 +251,16 @@ class AppModel(context: Context) {
             }
         }
         updateWarning()
+    }
+
+    /** Real streets for the next turn: GPS bearing while moving (fresh within 5 s), the compass while parked. */
+    private fun recomputeReal() {
+        val g = RoadNetwork.graph; val l = lastLoc; val s = mapsStep?.step; val m = maneuver
+        val heading = gpsBearing?.takeIf { System.currentTimeMillis() - gpsBearingAt < 5000 } ?: compass.azimuth
+        realJunction = if (!running || demo || g == null || l == null || s == null || heading == null) null
+        else runCatching { RoadNetwork.junction(g, l.latitude, l.longitude, heading, s.dir, m?.distance ?: s.distance, s.exit) }
+            .onFailure { if (BuildConfig.DEBUG) android.util.Log.d("HoloDashRoads", "junction failed: $it") }.getOrNull()
+        if (BuildConfig.DEBUG) android.util.Log.d("HoloDashRoads", "real=${realJunction != null} graph=${g != null} heading=$heading step=${s?.dir} d=${m?.distance}")
     }
 
     private fun updateWarning() {

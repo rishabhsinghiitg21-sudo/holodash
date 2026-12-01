@@ -56,4 +56,53 @@ class ParserTest {
         assertEquals(false, Sun.isNight(12.97, 77.59, 1795937400000L - 1_800_000L))
         assertEquals(true, Sun.isNight(12.97, 77.59, 1795937400000L + 23_400_000L))
     }
+
+    @Test fun realMapsFoldFormat() {
+        // 1 Dec 2026, Google Maps on the Fold: title = instruction, no text, chip empty at the start of a route
+        val s = MapsParser.parse("Head toward Domlur - Old Airport Rd/HAL Airport Rd/Domlur - Kodihalli Rd", null, null, "")!!
+        assertEquals(Dir.STRAIGHT, s.dir); assertEquals(true, s.distance.isNaN()); assertEquals("Domlur Old Airport Rd", s.primary)
+        assertEquals("--" to "", distance(s.distance, false))
+    }
+    @Test fun chipCarriesDistance() {
+        val s = MapsParser.parse("Turn right onto 27th Main Rd", null, null, "300 m")!!
+        assertEquals(Dir.RIGHT, s.dir); assertEquals(300.0, s.distance, 0.1); assertEquals("27th Main Rd", s.primary)
+    }
+    @Test fun etaAloneIsIgnored() { assertNull(MapsParser.parse("Rerouting…", null, null, "")) }
+    @Test fun roadNameOnlyWithNoBreakSpace() {
+        // Emulator Maps, 1 Dec 2026: title "350 m" (no-break space), text only the next road
+        val s = MapsParser.parse("350\u00A0m", "12th Main Rd", null)!!
+        assertEquals(350.0, s.distance, 0.1); assertEquals("12th Main Rd", s.primary); assertEquals(Dir.STRAIGHT, s.dir)
+    }
+    @Test fun arrowWinsOverWords() {
+        val arrow = ManeuverIcons.Read(Dir.LEFT, null, "maneuver_turn_normal_left", 0.9)
+        assertEquals(Dir.LEFT, MapsParser.parse("350 m", "12th Main Rd", null, null, arrow)!!.dir)
+        assertEquals(Dir.LEFT, MapsParser.parse("12th Main Rd", null, null, "", arrow)!!.dir)
+    }
+    @Test fun roundaboutExitFromArrow() {
+        val arrow = ManeuverIcons.Read(Dir.ROUNDABOUT, 3, "maneuver_roundabout_enter_and_exit_cw_normal_right", 0.9)
+        val s = MapsParser.parse("120 m", "MG Rd", null, null, arrow)!!
+        assertEquals(Dir.ROUNDABOUT, s.dir); assertEquals(3, s.exit)
+    }
+    @Test fun everyMapsArrowHasAType() {
+        // The 64 maneuver drawables in Google Maps 26.13 and 26.47 (1 Dec 2026)
+        val maps = "maneuver_depart maneuver_destination maneuver_destination_left maneuver_destination_right maneuver_destination_straight maneuver_fork_left maneuver_fork_right maneuver_keep_left maneuver_keep_right maneuver_merge maneuver_merge_left maneuver_merge_right maneuver_name_change maneuver_off_ramp_keep_left maneuver_off_ramp_keep_right maneuver_off_ramp_normal_left maneuver_off_ramp_normal_right maneuver_off_ramp_sharp_left maneuver_off_ramp_sharp_right maneuver_off_ramp_slight_left maneuver_off_ramp_slight_right maneuver_off_ramp_u_turn_left maneuver_off_ramp_u_turn_right maneuver_on_ramp_keep_left maneuver_on_ramp_keep_right maneuver_on_ramp_normal_left maneuver_on_ramp_normal_right maneuver_on_ramp_sharp_left maneuver_on_ramp_sharp_right maneuver_on_ramp_slight_left maneuver_on_ramp_slight_right maneuver_on_ramp_u_turn_left maneuver_on_ramp_u_turn_right maneuver_roundabout_enter_and_exit_ccw maneuver_roundabout_enter_and_exit_ccw_normal_left maneuver_roundabout_enter_and_exit_ccw_normal_right maneuver_roundabout_enter_and_exit_ccw_sharp_left maneuver_roundabout_enter_and_exit_ccw_sharp_right maneuver_roundabout_enter_and_exit_ccw_slight_left maneuver_roundabout_enter_and_exit_ccw_slight_right maneuver_roundabout_enter_and_exit_ccw_straight maneuver_roundabout_enter_and_exit_ccw_u_turn maneuver_roundabout_enter_and_exit_cw maneuver_roundabout_enter_and_exit_cw_normal_left maneuver_roundabout_enter_and_exit_cw_normal_right maneuver_roundabout_enter_and_exit_cw_sharp_left maneuver_roundabout_enter_and_exit_cw_sharp_right maneuver_roundabout_enter_and_exit_cw_slight_left maneuver_roundabout_enter_and_exit_cw_slight_right maneuver_roundabout_enter_and_exit_cw_straight maneuver_roundabout_enter_and_exit_cw_u_turn maneuver_roundabout_enter_ccw maneuver_roundabout_enter_cw maneuver_roundabout_exit_ccw maneuver_roundabout_exit_cw maneuver_straight maneuver_turn_normal_left maneuver_turn_normal_right maneuver_turn_sharp_left maneuver_turn_sharp_right maneuver_turn_slight_left maneuver_turn_slight_right maneuver_u_turn_left maneuver_u_turn_right".split(" ").toSet()
+        assertEquals(maps, ManeuverIcons.names.map { it.first }.toSet())
+    }
+    @Test fun masksIgnoreScaleAndPosition() {
+        fun box(w: Int, x0: Int, y0: Int, s: Int) = BooleanArray(w * w) { val x = it % w; val y = it / w; x in x0 until x0 + s && y in y0 until y0 + s / 3 }
+        val a = Masks.normalise(box(100, 10, 10, 60), 100, 100, 32)!!
+        val b = Masks.normalise(box(50, 20, 5, 30), 50, 50, 32)!!
+        assertEquals(1.0, Masks.iou(a, b), 0.08)
+    }
+    @Test fun reroutingKeepsTheLastStep() {
+        // Emulator Maps, 1 Dec 2026: "Rerouting..." carries the previous arrow
+        val arrow = ManeuverIcons.Read(Dir.LEFT, null, "maneuver_turn_normal_left", 0.91)
+        assertNull(MapsParser.parse("", "Rerouting...", null, null, arrow))
+        assertNull(MapsParser.parse("Starting navigation…", null, null, null, arrow))
+    }
+    @Test fun destinationWithoutDistance() {
+        val flag = ManeuverIcons.Read(Dir.ARRIVE, null, "maneuver_destination_left", 0.93)
+        val s = MapsParser.parse("", "Sowbhagya Apartments", null, null, flag)!!
+        assertEquals(Dir.ARRIVE, s.dir); assertEquals("Sowbhagya Apartments", s.primary)
+    }
 }

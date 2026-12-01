@@ -1,6 +1,9 @@
 package com.rishabh.holodash
 
 import android.app.Notification
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Icon
 import android.content.ComponentName
 import android.content.Context
 import android.service.notification.NotificationListenerService
@@ -48,6 +51,10 @@ object NavBus {
 class MapsListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
+        if (BuildConfig.DEBUG) Thread {
+            val dir = java.io.File(filesDir, "templates").apply { mkdirs() }
+            for ((name, bmp) in ManeuverIcons.renderTemplates(this)) java.io.File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }.start()
         try {
             activeNotifications?.forEach(::handle)
         } catch (_: Exception) {
@@ -78,11 +85,42 @@ class MapsListener : NotificationListenerService() {
         if (BuildConfig.DEBUG) {
             val sub = ex.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
             Log.d(TAG, "pkg=${sbn.packageName} cat=${n.category} ongoing=${sbn.isOngoing} title=[$title] text=[$text] big=[$big] sub=[$sub]")
+            // Every extra, to see where Maps keeps the distance (debug builds only).
+            Log.d(TAG, "extras: " + ex.keySet().joinToString { k -> "$k=[${ex.get(k)?.toString()?.take(160)}]" } + " ticker=[${n.tickerText}]")
+            dumpIcons(ex, "$title | $text")
         }
         val navigationLike = n.category == Notification.CATEGORY_NAVIGATION || sbn.isOngoing || sbn.packageName != NavBus.MAPS
         if (!navigationLike) return
-        val step = MapsParser.parse(title, text, big) ?: return
+        val chip = ex.getCharSequence("android.shortCriticalText")?.toString()
+        val arrow = ManeuverIcons.classify(this, mapsIcon(ex))
+        val step = MapsParser.parse(title, text, big, chip, arrow) ?: return
         NavBus.post(sbn.key, step)
+    }
+
+    /** Maps' turn arrow: the large icon (also the chip icon on One UI). */
+    private fun mapsIcon(ex: android.os.Bundle): Icon? =
+        listOf(Notification.EXTRA_LARGE_ICON, "android.ongoingActivityNoti.chipIcon").firstNotNullOfOrNull { k ->
+            try { ex.getParcelable(k, Icon::class.java) } catch (_: Exception) { null }
+        }
+
+    /** Debug only: saves each new icon Maps sends (the turn arrow lives there) to files/icons, to see them. */
+    private fun dumpIcons(ex: android.os.Bundle, label: String) {
+        for (k in listOf(Notification.EXTRA_LARGE_ICON, "android.ongoingActivityNoti.chipIcon", "android.ongoingActivityNoti.nowbarIcon", "android.ongoingActivityNoti.secondIcon")) {
+            val icon = try { ex.getParcelable(k, Icon::class.java) } catch (_: Exception) { null } ?: continue
+            val d = icon.loadDrawable(this) ?: continue
+            val w = d.intrinsicWidth.coerceIn(1, 512); val h = d.intrinsicHeight.coerceIn(1, 512)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, w, h); d.draw(Canvas(bmp))
+            val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h)
+            val hash = px.contentHashCode().toUInt().toString(16)
+            val dir = java.io.File(filesDir, "icons").apply { mkdirs() }
+            val f = java.io.File(dir, "${k.substringAfterLast('.')}-$hash.png")
+            if (!f.exists()) {
+                f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                java.io.File(dir, "index.txt").appendText("${f.name}\t$label\n")
+                Log.d(TAG, "icon ${f.name} for [$label]")
+            }
+        }
     }
 
     companion object {

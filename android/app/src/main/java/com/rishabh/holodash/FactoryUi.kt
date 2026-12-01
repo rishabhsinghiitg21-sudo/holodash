@@ -67,7 +67,8 @@ private fun factoryTypography(): Typography = Typography(
     labelSmall = factoryText(10f, 500, tracking = 2f),
 )
 
-private val FactoryColors = darkColorScheme(
+// A getter, so the debug-only paper palette (Factory.paper) applies too.
+private val FactoryColors get() = darkColorScheme(
     primary = Factory.ink,
     onPrimary = Factory.ground,
     primaryContainer = ink(0.14f),

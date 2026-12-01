@@ -7,9 +7,9 @@ A heads-up display for my car, made from an iPhone and a sheet of acrylic.
 There are two versions:
 
 - **iOS** (this folder): the original SwiftUI app, described below.
-- **Android** ([`android/`](android/README.md)): Kotlin + Jetpack Compose, redesigned for night drives, with directions from Google Maps. See [the Android README](android/README.md).
+- **Android** ([`android/`](android/README.md)): Kotlin + Jetpack Compose, redesigned for night drives, with directions from Google Maps and the next turn drawn from the real streets. See [the Android README](android/README.md).
 
-<a href="android/README.md"><img src="android/docs/images/hud-night-turn.png" width="480" alt="The Android HUD at night: a right turn onto 100 Feet Rd in 260 metres, drawn in fine white lines on black"></a>
+<a href="android/README.md"><img src="android/docs/images/hud-night-turn.png" width="320" alt="The Android HUD at night: a right turn onto New Thippasandra Main Rd in 60 metres, the route one white line with an arrowhead over the junction's other roads, and a blue WITHIN block for 28 km/h in a 40 zone"></a>
 
 The rest of this page is about the iOS app.
 

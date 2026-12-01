@@ -99,12 +99,13 @@ fun SettingsDialog(model: AppModel, onDismiss: () -> Unit) {
                             ActionRow("Demo mode") { onDismiss(); model.startDemo() }
                         }
 
-                        Section("Display") {
+                        Section("Display", footer = "Full brightness keeps the screen at maximum, day and night, so the reflection shows on the acrylic. Off, it dims after sunset.") {
                             Row(Modifier.rowFrame(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Units", Modifier.weight(1f), style = body())
                                 Choice(listOf("km/h", "mph"), if (model.useMph) 1 else 0, Modifier.width(216.dp)) { model.useMph = it == 1 }
                             }
                             ToggleRow("Mirror for reflection", model.mirrored) { model.mirrored = it }
+                            ToggleRow("Full brightness", model.fullBrightness) { model.fullBrightness = it }
                             ToggleRow("Keep screen awake", model.keepAwake) { model.keepAwake = it }
                         }
 
